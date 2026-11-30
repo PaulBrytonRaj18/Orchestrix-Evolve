@@ -211,7 +211,10 @@ class JobManager:
             raise
         except Exception as exc:
             logger.exception("Job %s failed", live.id)
-            await self._fail(live, f"{type(exc).__name__}: {exc}")
+            # Users see a generic message with the job id; the details stay in the server log.
+            await self._fail(
+                live, f"The job failed unexpectedly ({type(exc).__name__}). Reference: {live.id}"
+            )
         finally:
             heartbeat.cancel()
             self._spawn(self._forget_later(live.id))

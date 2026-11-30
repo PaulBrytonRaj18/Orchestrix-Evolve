@@ -160,3 +160,57 @@ def test_qa_indexes_only_the_most_relevant_papers(
     assert body["coverage"]["papers"] == 4
     top4 = {p["id"] for p in client.get(f"/sessions/{sid}").json()["papers"][:4]}
     assert {p["paper_id"] for p in body["passages"]} <= top4
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://169.254.169.254/latest/meta-data/",
+        "http://127.0.0.1:8000/health",
+        "http://localhost/admin",
+        "http://10.0.0.5/x.pdf",
+        "file:///etc/passwd",
+        "ftp://example.org/a.pdf",
+    ],
+)
+async def test_ssrf_guard_rejects_internal_targets(url):
+    assert await fulltext.is_public_url(url) is False
+
+
+@pytest.mark.asyncio
+async def test_redirect_to_internal_address_is_not_followed():
+    import httpx
+    import respx
+
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get("https://publisher.example/a.pdf").mock(
+            return_value=httpx.Response(302, headers={"location": "http://169.254.169.254/"})
+        )
+        meta = mock.get("http://169.254.169.254/").mock(return_value=httpx.Response(200))
+
+        async def public(url):  # the publisher resolves publicly; the metadata IP does not
+            return "169.254" not in url
+
+        import unittest.mock
+
+        with unittest.mock.patch.object(fulltext, "is_public_url", side_effect=public):
+            async with httpx.AsyncClient() as client:
+                assert (
+                    await fulltext.fetch_pdf_text(client, "https://publisher.example/a.pdf") is None
+                )
+        assert not meta.called
+
+
+def test_ask_is_rate_limited(client, fake_sources, fake_embedder, fake_fulltext, monkeypatch):
+    from routers import sessions as sessions_router
+
+    monkeypatch.setattr(sessions_router, "_ASK_LIMIT", 2)
+    sessions_router._ask_times.clear()
+    sid = _session(client)
+    codes = [
+        client.post(f"/sessions/{sid}/ask", json={"question": "toxicity accuracy"}).status_code
+        for _ in range(3)
+    ]
+    assert codes == [200, 200, 429]
+    sessions_router._ask_times.clear()

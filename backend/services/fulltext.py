@@ -136,10 +136,52 @@ async def resolve_sources(client: httpx.AsyncClient, dois: list[str]) -> dict[st
     return found
 
 
-async def fetch_pdf_text(client: httpx.AsyncClient, url: str) -> str | None:
-    """Any open-access PDF URL (publisher sites may refuse bots; that is fine)."""
+async def is_public_url(url: str) -> bool:
+    """SSRF guard: http(s) to a host that resolves only to public IP addresses.
+
+    URLs here come from a third party (OpenAlex), so they must never reach the cloud
+    metadata service, localhost or the private network — directly or via redirects.
+    """
+    import asyncio
+    import ipaddress
+    import socket
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
     try:
-        response = await client.get(url)
+        infos = await asyncio.get_running_loop().getaddrinfo(
+            parts.hostname,
+            parts.port or (443 if parts.scheme == "https" else 80),
+            type=socket.SOCK_STREAM,
+        )
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if not ip.is_global or ip.is_multicast:
+            return False
+    return True
+
+
+async def fetch_pdf_text(client: httpx.AsyncClient, url: str, max_redirects: int = 5) -> str | None:
+    """Any open-access PDF URL (publisher sites may refuse bots; that is fine).
+
+    Redirects are followed manually so every hop passes :func:`is_public_url`.
+    """
+    try:
+        for _ in range(max_redirects + 1):
+            if not await is_public_url(url):
+                logger.warning("Refusing non-public PDF URL %s", url)
+                return None
+            response = await client.get(url, follow_redirects=False)
+            if response.is_redirect and response.headers.get("location"):
+                url = str(response.url.join(response.headers["location"]))
+                continue
+            break
+        else:
+            return None
         if response.status_code != 200 or len(response.content) > MAX_PDF_BYTES:
             return None
         if not response.content.startswith(b"%PDF"):

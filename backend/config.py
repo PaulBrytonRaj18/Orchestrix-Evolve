@@ -51,10 +51,13 @@ class Settings(BaseSettings):
 
     # ── LLM (Groq) ─────────────────────────────────────────────────────────
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-8b-instant"
+    # Groq retires models; check https://console.groq.com/docs/models when upgrading.
+    groq_model: str = "qwen/qwen3.8-27b"
     groq_timeout: float = 30.0
     groq_max_concurrency: int = Field(default=3, ge=1)
     groq_rate_limit_rpm: int = Field(default=30, ge=1)
+    # Tokens per minute for the key's tier (Groq free tier: 8000). 0 disables the budget.
+    groq_rate_limit_tpm: int = Field(default=8000, ge=0)
 
     # ── Orchestration ──────────────────────────────────────────────────────
     # "static" runs the full, dependency-ordered agent graph (fast, deterministic).

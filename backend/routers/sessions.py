@@ -8,6 +8,8 @@ the agents, then persist in a fresh short transaction inside the threadpool.
 from __future__ import annotations
 
 import re
+import time
+from collections import defaultdict, deque
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -205,6 +207,25 @@ async def citation_graph(session_id: str, user_id: str = Depends(get_current_use
     return await session_graph(session_id, user_id)
 
 
+_ASK_WINDOW = 60.0
+_ASK_LIMIT = 10  # questions per user per minute (each can download and embed PDFs)
+_ask_times: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _check_ask_rate(user_id: str) -> None:
+    now = time.monotonic()
+    times = _ask_times[user_id]
+    while times and now - times[0] > _ASK_WINDOW:
+        times.popleft()
+    if len(times) >= _ASK_LIMIT:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many questions; try again in a minute",
+            headers={"Retry-After": str(int(_ASK_WINDOW - (now - times[0])) + 1)},
+        )
+    times.append(now)
+
+
 @router.post("/{session_id}/ask", response_model=AnswerResponse, tags=["Q&A"])
 async def ask(session_id: str, body: AskRequest, user_id: str = Depends(get_current_user)) -> dict:
     """Answer a question from the session's papers, citing the passages used.
@@ -214,6 +235,7 @@ async def ask(session_id: str, body: AskRequest, user_id: str = Depends(get_curr
     """
     from services import qa
 
+    _check_ask_rate(user_id)
     try:
         return await qa.answer(session_id, user_id, body.question.strip())
     except qa.QAUnavailableError as exc:

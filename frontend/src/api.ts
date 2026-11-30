@@ -22,7 +22,9 @@ import type {
 } from './types/api';
 import { supabase } from './lib/supabase';
 
-const API_BASE: string = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+// Production builds go through nginx's same-origin /api proxy (allowed by the CSP).
+const API_BASE: string =
+  import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:8000');
 const TOKEN_KEY = 'orchestrix_token';
 const USER_KEY = 'orchestrix_user';
 

@@ -95,7 +95,7 @@ def work_key_for(external_id: str | None, title: str | None) -> str:
     if external_id:
         return external_id[:500]
     normalised = " ".join(re.findall(r"[a-z0-9]+", (title or "").lower()))
-    return "title:" + hashlib.sha1(normalised.encode()).hexdigest()
+    return "title:" + hashlib.sha1(normalised.encode(), usedforsecurity=False).hexdigest()
 
 
 class Work(Base):

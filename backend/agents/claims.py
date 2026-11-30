@@ -161,7 +161,7 @@ async def _extract_batch(batch: list[dict[str, Any]]) -> list[list[dict[str, Any
         _EXTRACT_SYSTEM,
         f'{docs}\n\nReturn {{"papers": [{{"index": n, "claims": [up to 3 objects like '
         f"{_CLAIM_SCHEMA}]}}]}} with one entry per paper.",
-        max_tokens=min(700 * len(batch), 3500),
+        max_tokens=min(350 * len(batch), 2000),
         temperature=0.1,
     )
     found: dict[int, list[dict[str, Any]]] = {}
