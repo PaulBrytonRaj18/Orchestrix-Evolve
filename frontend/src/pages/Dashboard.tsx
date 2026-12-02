@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { m, AnimatePresence } from 'framer-motion'
 import { api } from '../api'
 import { useToast } from '../contexts/ToastContext'

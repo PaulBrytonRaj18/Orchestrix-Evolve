@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { m, AnimatePresence } from 'framer-motion'
 import { api } from '../api'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useToast } from '../contexts/ToastContext'
 import { Map, FileText, Plus, ChevronDown, ChevronUp, Loader2, RefreshCw } from 'lucide-react'
 import type { Session, RoadmapResponse } from '../types/api'

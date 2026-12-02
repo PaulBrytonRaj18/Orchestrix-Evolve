@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 // Libraries that rarely change get their own chunks, so an app deploy does not
 // invalidate them in users' caches. Charts are lazy-loaded by the pages that use them.
 const VENDOR_CHUNKS = {
-  'vendor-react': ['react', 'react-dom', 'react-router', 'react-router-dom', 'scheduler'],
+  'vendor-react': ['react', 'react-dom', 'react-router', 'scheduler'],
   'vendor-auth': ['@supabase/auth-js'],
 }
 
