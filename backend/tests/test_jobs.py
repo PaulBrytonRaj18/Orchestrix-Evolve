@@ -149,9 +149,11 @@ def test_failed_job_reports_error(client, fake_sources, monkeypatch):
     sid = _new_session(client)
     job_id = client.post(f"/sessions/{sid}/jobs").json()["id"]
     events = read_events(client, job_id)
-    assert events[-1] == ("error", {"message": "RuntimeError: disk full"})
+    kind, data = events[-1]
+    assert kind == "error" and "RuntimeError" in data["message"]
+    assert "disk full" not in data["message"]  # internals stay in the log
     job = client.get(f"/jobs/{job_id}").json()
-    assert job["status"] == "failed" and "disk full" in job["error"]
+    assert job["status"] == "failed" and "disk full" not in job["error"]
 
 
 def test_jobs_are_private(client, fake_sources):

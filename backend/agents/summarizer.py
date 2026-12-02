@@ -150,7 +150,7 @@ async def _summarize_batch(batch: list[dict[str, Any]]) -> list[dict[str, Any]]:
             _BATCH_SYSTEM,
             f'{docs}\n\nReturn JSON: {{"summaries": [one object per paper, in order, each with '
             f'"index" (the [n] number) and exactly these keys: {_SINGLE_SCHEMA}]}}',
-            max_tokens=min(600 * len(with_abstract), 3500),
+            max_tokens=min(300 * len(with_abstract), 2000),
         )
         for item in (data or {}).get("summaries") or []:
             try:

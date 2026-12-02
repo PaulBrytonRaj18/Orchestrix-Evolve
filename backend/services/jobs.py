@@ -177,17 +177,20 @@ class JobManager:
                 )
                 self._publish(live, "status", {"status": "running"})
 
-                result = await orchestrate(
-                    query,
-                    live.session_id,
-                    page=page,
-                    listener=lambda event, data: self._on_event(live, event, data),
-                )
-                if kind == "followup":
-                    result["roadmap"] = None  # the roadmap stays tied to the session's query
-                view = await run_in_threadpool(
-                    persistence.persist_and_view, live.session_id, live.user_id, result
-                )
+                emit = lambda event, data: self._on_event(live, event, data)  # noqa: E731
+                if kind == "deep":
+                    from services import research_loop
+
+                    outcome = await research_loop.run(live.session_id, live.user_id, query, emit)
+                    view = outcome["view"]
+                    result = {"conflict_summary": outcome["conflict_summary"]}
+                else:
+                    result = await orchestrate(query, live.session_id, page=page, listener=emit)
+                    if kind == "followup":
+                        result["roadmap"] = None  # the roadmap stays tied to the session's query
+                    view = await run_in_threadpool(
+                        persistence.persist_and_view, live.session_id, live.user_id, result
+                    )
                 payload = OrchestrateResponse.model_validate(view).model_dump(mode="json")
 
             live.trace = payload["trace"]
@@ -208,7 +211,10 @@ class JobManager:
             raise
         except Exception as exc:
             logger.exception("Job %s failed", live.id)
-            await self._fail(live, f"{type(exc).__name__}: {exc}")
+            # Users see a generic message with the job id; the details stay in the server log.
+            await self._fail(
+                live, f"The job failed unexpectedly ({type(exc).__name__}). Reference: {live.id}"
+            )
         finally:
             heartbeat.cancel()
             self._spawn(self._forget_later(live.id))

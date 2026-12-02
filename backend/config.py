@@ -51,10 +51,13 @@ class Settings(BaseSettings):
 
     # ── LLM (Groq) ─────────────────────────────────────────────────────────
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-8b-instant"
+    # Groq retires models; check https://console.groq.com/docs/models when upgrading.
+    groq_model: str = "qwen/qwen3.8-27b"
     groq_timeout: float = 30.0
     groq_max_concurrency: int = Field(default=3, ge=1)
     groq_rate_limit_rpm: int = Field(default=30, ge=1)
+    # Tokens per minute for the key's tier (Groq free tier: 8000). 0 disables the budget.
+    groq_rate_limit_tpm: int = Field(default=8000, ge=0)
 
     # ── Orchestration ──────────────────────────────────────────────────────
     # "static" runs the full, dependency-ordered agent graph (fast, deterministic).
@@ -62,6 +65,11 @@ class Settings(BaseSettings):
     # dependency-completed before execution.
     orchestrator_planner: Literal["static", "llm"] = "static"
     summarize_top_n: int = Field(default=10, ge=0)
+    deep_max_rounds: int = Field(default=3, ge=1, le=6)
+    deep_queries_per_round: int = Field(default=2, ge=1, le=4)
+    deep_min_gain: float = Field(default=0.10, ge=0.0, le=1.0)  # stop below this growth
+    qa_max_papers: int = Field(default=15, ge=1, le=60)  # papers indexed per session for Q&A
+    claims_top_n: int = Field(default=12, ge=0)  # papers whose claims are compared
     summary_batch_size: int = Field(default=4, ge=1, le=8)  # papers per LLM request
     # Optional: re-score the top K results with one LLM call (needs GROQ_API_KEY).
     # 0 disables. The LLM score is blended 50/50 with the measured hybrid score.

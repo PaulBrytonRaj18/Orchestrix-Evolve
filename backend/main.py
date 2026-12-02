@@ -38,6 +38,10 @@ async def lifespan(_: FastAPI):
     for problem in settings.configuration_errors():
         logger.warning("Configuration: %s", problem)
     await run_in_threadpool(init_db)
+    from llm import check_model, get_llm
+
+    if problem := await check_model(get_llm()):
+        logger.error("LLM: %s — LLM features will fail", problem)
     logger.info("Database: %s", "PostgreSQL" if is_postgres() else "SQLite")
     await job_manager.start()
     if settings.enable_scheduler:

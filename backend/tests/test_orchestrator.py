@@ -13,9 +13,12 @@ class TestResolveWorkflow:
     def test_adds_missing_dependencies_in_order(self):
         assert orchestrator.resolve_workflow(["conflict_detector"]) == [
             "discovery",
-            "analysis",
-            "summarizer",
             "conflict_detector",
+        ]
+        assert orchestrator.resolve_workflow(["roadmap", "analysis"]) == [
+            "discovery",
+            "analysis",
+            "roadmap",
         ]
 
     def test_ignores_unknown_agents(self):
@@ -35,7 +38,8 @@ async def test_agent_failure_is_isolated(fake_sources, monkeypatch):
     status = {t["agent"]: t["status"] for t in result["trace"]}
     assert status["Summarizer"] == "error"
     assert status["Citation"] == "done" and status["Analysis"] == "done"
-    assert status["Conflict Detection"] == "skipped"
+    # Claim-based conflict detection no longer depends on the summarizer.
+    assert status["Conflict Detection"] == "done"
     assert status["Roadmap"] == "done"
     assert len(result["papers"]) == 12
     assert all(
@@ -87,3 +91,23 @@ async def test_rate_limiter_blocks_over_budget(monkeypatch):
     for _ in range(3):
         await limiter.acquire()
     assert len(slept) == 1 and slept[0] > 0
+
+
+@pytest.mark.asyncio
+async def test_token_budget_waits_and_settles(monkeypatch):
+    import llm as llm_mod
+
+    slept = []
+
+    async def fake_sleep(s):
+        slept.append(s)
+        limiter._calls.clear()  # time "passes": the window empties
+
+    monkeypatch.setattr(llm_mod.asyncio, "sleep", fake_sleep)
+    limiter = _RateLimiter(rpm=100, tpm=1000)
+    first = await limiter.acquire(800)
+    limiter.settle(first, 100)  # the real call used far less than reserved
+    await limiter.acquire(800)  # fits after settling: no wait
+    assert slept == []
+    await limiter.acquire(800)  # 900 + 800 > 1000: must wait for the window
+    assert len(slept) == 1

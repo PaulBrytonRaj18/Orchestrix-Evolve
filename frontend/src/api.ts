@@ -17,10 +17,14 @@ import type {
   JobStatus,
   JobStreamHandlers,
   RelatedPapersResponse,
+  GraphResponse,
+  AnswerResponse,
 } from './types/api';
 import { supabase } from './lib/supabase';
 
-const API_BASE: string = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+// Production builds go through nginx's same-origin /api proxy (allowed by the CSP).
+const API_BASE: string =
+  import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:8000');
 const TOKEN_KEY = 'orchestrix_token';
 const USER_KEY = 'orchestrix_user';
 
@@ -360,6 +364,15 @@ export const api = {
 
   getRelated: (paperId: string, limit = 5): Promise<RelatedPapersResponse> =>
     fetchJSON<RelatedPapersResponse>(`/papers/${paperId}/related?limit=${limit}`),
+
+  getGraph: (sessionId: string): Promise<GraphResponse> =>
+    fetchJSON<GraphResponse>(`/sessions/${sessionId}/graph`),
+
+  ask: (sessionId: string, question: string): Promise<AnswerResponse> =>
+    fetchJSON<AnswerResponse>(`/sessions/${sessionId}/ask`, {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }),
 
   getJob: (jobId: string): Promise<JobResponse> => fetchJSON<JobResponse>(`/jobs/${jobId}`),
 
