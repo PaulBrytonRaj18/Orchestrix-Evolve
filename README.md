@@ -2,8 +2,8 @@
 
 Orchestrix is a full-stack web application that eliminates fragmentation in the academic research workflow through multi-agent AI orchestration. It queries multiple academic databases, performs analysis, generates citations, provides synthesis capabilities, detects conflicts between agent outputs, and supports scheduled research digests.
 
-[![CI](https://github.com/Paul-Bryton-Raj/Orchestrix-Evolve/actions/workflows/ci.yml/badge.svg)](https://github.com/Paul-Bryton-Raj/Orchestrix-Evolve/actions/workflows/ci.yml)
-[![Security Scan](https://github.com/Paul-Bryton-Raj/Orchestrix-Evolve/actions/workflows/security.yml/badge.svg)](https://github.com/Paul-Bryton-Raj/Orchestrix-Evolve/actions/workflows/security.yml)
+[![CI](https://github.com/PaulBrytonRaj18/Orchestrix-Evolve/actions/workflows/ci.yml/badge.svg)](https://github.com/PaulBrytonRaj18/Orchestrix-Evolve/actions/workflows/ci.yml)
+[![Security Scan](https://github.com/PaulBrytonRaj18/Orchestrix-Evolve/actions/workflows/security.yml/badge.svg)](https://github.com/PaulBrytonRaj18/Orchestrix-Evolve/actions/workflows/security.yml)
 
 ## Prerequisites
 
